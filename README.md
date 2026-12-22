@@ -76,3 +76,9 @@ Original raw data are preserved in the companion repository. Never overwrite the
 Recommended Python 3.10–3.12. The original package pins NumPy 2.0.2, SciPy 1.13.1, Matplotlib 3.9.4 and PyTorch 2.8.0 for training. The audit ran on Linux with Python 3.12.16, NumPy 2.3.5, SciPy 1.17.0 and Matplotlib 3.10.8. All six numerical tests and both-panel original-data validation passed. The full original MPS retraining and an installation under the exact pinned versions were not executed. This package covers Figure 3, not Figure 2.
 
 See VALIDATION.md for details. Citation metadata is provisional, with no asserted DOI. License selection remains pending author agreement.
+
+## Use of Generative AI
+
+Generative AI (ChatGPT, OpenAI) was used as an assistive tool for code organization, documentation, implementation of reproducibility checks, and numerical testing.
+
+The original numerical datasets were preserved without modification. The reproduction scripts and automated tests were executed and verified by the first author.

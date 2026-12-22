@@ -1,0 +1,58 @@
+"""Optional audit: extract vector markers/curve vertices from the authors' v5e manuscript.
+Requires PyMuPDF. This is digitization, NOT recovery of training parameters.
+"""
+import argparse
+import hashlib
+from pathlib import Path
+import csv
+
+EXPECTED_SHA256 = "7bbc0ecc0e95dc29ba2df3103ad96670f21e11da5f61ab8b385e39f745f985b0"
+CALIBRATION = (
+    (188.05056762695312,458.49920654296875,19.93255615234375,(33,34,35)),
+    (419.8325500488281,472.4206237792969,17.047943115234375,(170,171,172)),
+)
+X_SCALE = 22.518630981445312 / 10
+
+def write_csv(path, header, rows):
+    with path.open("w",newline="",encoding="utf-8") as f:
+        w=csv.writer(f)
+        w.writerow(header)
+        w.writerows(rows)
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("pdf",type=Path)
+    parser.add_argument("output",type=Path)
+    args=parser.parse_args()
+    if hashlib.sha256(args.pdf.read_bytes()).hexdigest()!=EXPECTED_SHA256:
+        raise ValueError("This calibration applies only to the exact manuscript v5e used for the audit.")
+    import fitz
+    args.output.mkdir(parents=True,exist_ok=True)
+    with fitz.open(args.pdf) as doc:
+        drawings=doc[16].get_drawings()
+        for n,(x0,y0,y_scale,indices) in enumerate(CALIBRATION):
+            def convert(x,y):
+                return (x-x0)/X_SCALE,(y0-y)/y_scale
+            points=[]
+            for d in drawings:
+                rect=d["rect"]
+                x=(rect.x0+rect.x1)/2
+                y=(rect.y0+rect.y1)/2
+                if d["type"]=="f" and len(d["items"])==8 and abs(x-x0)<115 and 380<y<530:
+                    b,c=convert(x,y)
+                    points.append((b,c,int(d["fill"][0]<.4)))
+            points.sort()
+            assert len(points)==92 and sum(p[2] for p in points)==30
+            write_csv(args.output/f"digitized_h{n}.csv",["b_midpoint","C_k","used_for_fit"],
+                      [(f"{b:.7f}",f"{c:.7f}",m) for b,c,m in points])
+            curves=[]
+            for ell,index in enumerate(indices,1):
+                for item in drawings[index]["items"]:
+                    for vertex in item[1:]:
+                        if hasattr(vertex,"x"):
+                            b,c=convert(vertex.x,vertex.y)
+                            curves.append((ell,f"{b:.7f}",f"{c:.7f}"))
+            write_csv(args.output/f"curve_vertices_h{n}.csv",["ell","b","C_curve"],curves)
+
+if __name__=="__main__":
+    main()

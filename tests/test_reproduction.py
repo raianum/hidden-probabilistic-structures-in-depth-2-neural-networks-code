@@ -1,4 +1,4 @@
-"""Tests for arXiv:2612.39320v1 Eq. (1.21), the original data and the posted numerical values."""
+"""Tests for arXiv:2612.39320v1 Eq. (1.21), the original data and the numerical values reported in the preprint."""
 import os
 import unittest
 from pathlib import Path

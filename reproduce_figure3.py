@@ -15,6 +15,11 @@ REPORTED_TAU = {0: (7.46, -7.91, 8.31), 1: (8.48, -9.02, 9.50)}
 XI_TOL = {0: (0.0005, 0.00005, 0.00005), 1: (0.00005, 0.00005, 0.00005)}
 TAU_TOL = .005
 
+# Keep the existing CSV column identifiers for byte-for-byte reproducibility.
+REPORTED_XI_COLUMN = "published_xi"
+REPORTED_TAU_COLUMN = "published_tau"
+REPORTED_ROUNDING_COLUMN = "matches_published_rounding"
+
 def reference_bins(data_root, n, reference_dir=None):
     """Optional digitized PDF reference, used only for verification."""
     reference_dir = data_root/"reference" if reference_dir is None else Path(reference_dir)
@@ -68,9 +73,11 @@ def main():
             row=fit_curve(b[mask],y[mask],n,ell,a_rep=args.a_center)
             row.update(stats)
             if original:
-                # Preserve the existing result CSV field names for compatibility.
-                row.update(published_xi=REPORTED_XI[n][ell-1],published_tau=REPORTED_TAU[n][ell-1],
-                           matches_published_rounding=matches_paper(row))
+                row.update({
+                    REPORTED_XI_COLUMN: REPORTED_XI[n][ell-1],
+                    REPORTED_TAU_COLUMN: REPORTED_TAU[n][ell-1],
+                    REPORTED_ROUNDING_COLUMN: matches_paper(row),
+                })
             fits.append(row)
         rows.extend(fits)
         plot(output,n,b,y,mask,fits,auto_y=not original)
@@ -79,11 +86,11 @@ def main():
     write_csv(output/"fit_results.csv",rows)
     for row in rows:
         print(f'h{row["n"]} ell={row["ell"]}: xi={row["xi"]:.9g}, tau={row["tau"]:.9g}, '
-              f'R2={row["r2"]:.6f}, matches paper={row.get("matches_published_rounding","diagnostic")}')
+              f'R2={row["r2"]:.6f}, matches paper={row.get(REPORTED_ROUNDING_COLUMN,"diagnostic")}')
     (output/"run_metadata.json").write_text(json.dumps(
         {"source":"independent_training_parameters" if args.independent_rerun else "original_training_parameters","binning":args.binning,"a_center":args.a_center,
          "fold_negative_a":args.fold_negative_a,"orders":orders,"manuscript":"arXiv:2612.39320v1"},indent=2)+"\n")
-    if original and not all(r["matches_published_rounding"] for r in rows):
+    if original and not all(r[REPORTED_ROUNDING_COLUMN] for r in rows):
         raise SystemExit("At least one scale or amplitude differs from the manuscript.")
 
 if __name__=="__main__":

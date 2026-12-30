@@ -82,7 +82,7 @@ Recommended Python 3.10–3.12. Figure 3 reproduction and all six tests were ver
 
 ## Citation and license
 
-Please cite the [associated preprint](https://arxiv.org/abs/2612.39320v1) when using the code. See [CITATION.cff](CITATION.cff). This repository is licensed under the [MIT License](LICENSE); the companion dataset is separately licensed under CC BY 4.0.
+Please cite the [associated preprint](https://arxiv.org/abs/2612.39320v1) when using the code. See [CITATION.cff](CITATION.cff). This repository is licensed under the [MIT License](LICENSE); the companion dataset is separately licensed under CC BY 4.0 (see the [data licensing scope](https://github.com/raianum/hidden-probabilistic-structures-in-depth-2-neural-networks-data/blob/main/LICENSING.md)).
 
 ## Use of generative AI
 

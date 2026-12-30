@@ -15,6 +15,10 @@ from scipy.special import eval_hermite, factorial
 
 ROOT = Path(__file__).resolve().parent
 
+# Stable identifiers used in the existing result tables.
+CORE_H0_FORMAT_ID = "legacy_h0"
+EXTENDED_FORMAT_ID = "extended"
+
 EXPECTED = {
     "p": 200, "beta": 1.0, "n_runs": 10000, "n_train": 1000,
     "epochs": 1000, "lr": 0.001, "lambda_c": 0.01, "batch_runs": 64,
@@ -180,7 +184,7 @@ def load_data(directory, n, *, binning="historical", a_rep=10, fold_negative_a=F
         raise ValueError(f"Unknown binning: {binning}")
     mask = np.abs(centers) <= 15
     stats = dict(mean_final_mse=mean_mse, n_selected=count, bin_width=width,
-                 n_fit_bins=int(mask.sum()), n_bins=100, mse_check_max_abs=mse_check_max_abs, a_min=a_min, a_max=a_max, a_rep=a_rep, metadata_format="legacy_h0" if basic_schema else "extended", fold_negative_a=fold_negative_a,
+                 n_fit_bins=int(mask.sum()), n_bins=100, mse_check_max_abs=mse_check_max_abs, a_min=a_min, a_max=a_max, a_rep=a_rep, metadata_format=CORE_H0_FORMAT_ID if basic_schema else EXTENDED_FORMAT_ID, fold_negative_a=fold_negative_a,
                  b_cutoff=15, b_display_min=-40, b_display_max=40, x_min=-1, x_max=1,
                  optimizer="Adam", binning=binning, **{**EXPECTED, "device":config["device"]}, source=f"data/h{n}/p_200/beta_1/raw_results.npz")
     return centers, sums, mask, stats

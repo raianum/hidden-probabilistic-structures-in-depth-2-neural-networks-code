@@ -1,10 +1,10 @@
-"""Tests for v5e Eq. (1.21), the original data and the posted numerical values."""
+"""Tests for arXiv:2612.39320v1 Eq. (1.21), the original data and the posted numerical values."""
 import os
 import unittest
 from pathlib import Path
 import numpy as np
 from scipy.special import eval_hermite,factorial
-from figure3_corrected import fit_curve,model,hermite_degree
+from figure3 import fit_curve,model,hermite_degree
 from reproduce_figure3 import DEFAULT_DATA,get_bins,matches_paper
 from verify_release import verify
 

@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use these materials, please cite the associated manuscript and the archived release once available."
+message: "If you use these materials, please cite the associated preprint."
 title: "Hidden Probabilistic Structures in Depth-2 Neural Networks — Figure 3 code"
 type: software
 authors:
@@ -13,4 +13,19 @@ authors:
     given-names: Makoto
     affiliation: Chuo University
 repository-code: "https://github.com/raianum/hidden-probabilistic-structures-in-depth-2-neural-networks-code"
-version: "0.2.0-draft"
+version: "1.0.0"
+date-released: 2026-12-30
+license: MIT
+
+preferred-citation:
+  type: generic
+  title: "Hidden Probabilistic Structures in Depth-2 Neural Networks"
+  authors:
+    - family-names: Suzuki
+      given-names: Raian
+    - family-names: Morimoto
+      given-names: Saori
+    - family-names: Katori
+      given-names: Makoto
+  year: 2026
+  url: "https://arxiv.org/abs/2612.39320v1"

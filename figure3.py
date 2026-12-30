@@ -127,16 +127,16 @@ def load_data(directory, n, *, binning="historical", a_rep=10, fold_negative_a=F
         rng = np.random.RandomState(EXPECTED["seed_ab"])
         for arr in (a, b):
             np.testing.assert_array_equal(arr, rng.uniform(-50, 50, shape).astype(np.float32))
-        # Original h0 predates extended metadata. Check the values if present;
-        # otherwise allow only h0 and independently verify its target/grid via MSE.
-        legacy = "hermite_order" not in data.files
-        if legacy and n != 0:
-            raise ValueError("Missing target metadata for nonlegacy h1")
+        # The h0 dataset contains the core metadata. Check additional values if present;
+        # for the core h0 schema, independently verify the target/grid via MSE.
+        basic_schema = "hermite_order" not in data.files
+        if basic_schema and n != 0:
+            raise ValueError("Missing target metadata for h1")
         if "hermite_order" in data.files and int(data["hermite_order"]) != n:
             raise ValueError("Incorrect raw training target")
         if "hermite_order" in config and config["hermite_order"] != n:
             raise ValueError("Incorrect configuration target")
-        if not legacy and ("hermite_order" not in config or "xs" not in data.files or "ys" not in data.files):
+        if not basic_schema and ("hermite_order" not in config or "xs" not in data.files or "ys" not in data.files):
             raise ValueError("Missing extended metadata")
         if (config.get("x_min", -1), config.get("x_max", 1)) != (-1, 1):
             raise ValueError("Incorrect training domain")
@@ -180,7 +180,7 @@ def load_data(directory, n, *, binning="historical", a_rep=10, fold_negative_a=F
         raise ValueError(f"Unknown binning: {binning}")
     mask = np.abs(centers) <= 15
     stats = dict(mean_final_mse=mean_mse, n_selected=count, bin_width=width,
-                 n_fit_bins=int(mask.sum()), n_bins=100, mse_check_max_abs=mse_check_max_abs, a_min=a_min, a_max=a_max, a_rep=a_rep, metadata_format="legacy_h0" if legacy else "extended", fold_negative_a=fold_negative_a,
+                 n_fit_bins=int(mask.sum()), n_bins=100, mse_check_max_abs=mse_check_max_abs, a_min=a_min, a_max=a_max, a_rep=a_rep, metadata_format="legacy_h0" if basic_schema else "extended", fold_negative_a=fold_negative_a,
                  b_cutoff=15, b_display_min=-40, b_display_max=40, x_min=-1, x_max=1,
                  optimizer="Adam", binning=binning, **{**EXPECTED, "device":config["device"]}, source=f"data/h{n}/p_200/beta_1/raw_results.npz")
     return centers, sums, mask, stats

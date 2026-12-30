@@ -1,4 +1,4 @@
-"""Optional audit: extract vector markers/curve vertices from the authors' v5e manuscript.
+"""Optional audit: extract vector markers/curve vertices from the verified PDF of Figure 3.
 Requires PyMuPDF. This is digitization, NOT recovery of training parameters.
 """
 import argparse
@@ -6,12 +6,23 @@ import hashlib
 from pathlib import Path
 import csv
 
-EXPECTED_SHA256 = "7bbc0ecc0e95dc29ba2df3103ad96670f21e11da5f61ab8b385e39f745f985b0"
-CALIBRATION = (
+PREPARATION_SHA256 = "7bbc0ecc0e95dc29ba2df3103ad96670f21e11da5f61ab8b385e39f745f985b0"
+PREPARATION_CALIBRATION = (
     (188.05056762695312,458.49920654296875,19.93255615234375,(33,34,35)),
     (419.8325500488281,472.4206237792969,17.047943115234375,(170,171,172)),
 )
-X_SCALE = 22.518630981445312 / 10
+PREPARATION_X_SCALE = 22.518630981445312 / 10
+
+ARXIV_SHA256 = "f132c9c8227af57a4d2415c9285040daeae13319b614a1018e26f190c1cc8928"
+ARXIV_CALIBRATION = (
+    (187.973388671875, 458.33740234375, 19.933059692382812, (33, 34, 35)),
+    (419.7563781738281, 472.2591857910156, 17.048370361328125, (170, 171, 172)),
+)
+ARXIV_X_SCALE = 2.251919651031494
+PDF_CALIBRATIONS = {
+    PREPARATION_SHA256: (PREPARATION_CALIBRATION, PREPARATION_X_SCALE),
+    ARXIV_SHA256: (ARXIV_CALIBRATION, ARXIV_X_SCALE),
+}
 
 def write_csv(path, header, rows):
     with path.open("w",newline="",encoding="utf-8") as f:
@@ -24,15 +35,17 @@ def main():
     parser.add_argument("pdf",type=Path)
     parser.add_argument("output",type=Path)
     args=parser.parse_args()
-    if hashlib.sha256(args.pdf.read_bytes()).hexdigest()!=EXPECTED_SHA256:
-        raise ValueError("This calibration applies only to the exact manuscript v5e used for the audit.")
+    digest = hashlib.sha256(args.pdf.read_bytes()).hexdigest()
+    if digest not in PDF_CALIBRATIONS:
+        raise ValueError("Unsupported PDF checksum; a new axis calibration is required.")
+    calibration, x_scale = PDF_CALIBRATIONS[digest]
     import fitz
     args.output.mkdir(parents=True,exist_ok=True)
     with fitz.open(args.pdf) as doc:
         drawings=doc[16].get_drawings()
-        for n,(x0,y0,y_scale,indices) in enumerate(CALIBRATION):
+        for n,(x0,y0,y_scale,indices) in enumerate(calibration):
             def convert(x,y):
-                return (x-x0)/X_SCALE,(y0-y)/y_scale
+                return (x-x0)/x_scale,(y0-y)/y_scale
             points=[]
             for d in drawings:
                 rect=d["rect"]

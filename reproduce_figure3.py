@@ -1,23 +1,24 @@
-"""Reproduce manuscript v5e Figure 3 from original training parameter arrays."""
+"""Reproduce arXiv:2612.39320v1 Figure 3 from original training parameter arrays."""
 import argparse
 import csv
 import json
 from pathlib import Path
 
 import numpy as np
-from figure3_corrected import fit_curve, load_data, plot
+from figure3 import fit_curve, load_data, plot
 
 TITLE = "hidden-probabilistic-structures-in-depth-2-neural-networks"
 ROOT = Path(__file__).resolve().parent
 DEFAULT_DATA = ROOT.parent / (TITLE + "-data")
-PUBLISHED_XI = {0: (0.131, 0.0830, 0.0656), 1: (0.0672, 0.0501, 0.0417)}
-PUBLISHED_TAU = {0: (7.46, -7.91, 8.31), 1: (8.48, -9.02, 9.50)}
+REPORTED_XI = {0: (0.131, 0.0830, 0.0656), 1: (0.0672, 0.0501, 0.0417)}
+REPORTED_TAU = {0: (7.46, -7.91, 8.31), 1: (8.48, -9.02, 9.50)}
 XI_TOL = {0: (0.0005, 0.00005, 0.00005), 1: (0.00005, 0.00005, 0.00005)}
 TAU_TOL = .005
 
-def reference_bins(data_root, n):
+def reference_bins(data_root, n, reference_dir=None):
     """Optional digitized PDF reference, used only for verification."""
-    d = np.loadtxt(data_root/"reference"/f"digitized_h{n}.csv",delimiter=",",skiprows=1)
+    reference_dir = data_root/"reference" if reference_dir is None else Path(reference_dir)
+    d = np.loadtxt(reference_dir/f"digitized_h{n}.csv",delimiter=",",skiprows=1)
     if d.ndim != 2 or d.shape[1] != 3 or not np.isfinite(d).all():
         raise ValueError("Invalid reference table")
     b,y,fit = d.T
@@ -31,8 +32,8 @@ def get_bins(data_root,n,**kwargs):
 
 def matches_paper(fit):
     n,ell=fit["n"],fit["ell"]
-    return (abs(fit["xi"]-PUBLISHED_XI[n][ell-1]) <= XI_TOL[n][ell-1] and
-            abs(fit["tau"]-PUBLISHED_TAU[n][ell-1]) <= TAU_TOL)
+    return (abs(fit["xi"]-REPORTED_XI[n][ell-1]) <= XI_TOL[n][ell-1] and
+            abs(fit["tau"]-REPORTED_TAU[n][ell-1]) <= TAU_TOL)
 
 def write_csv(path,rows):
     keys=list(dict.fromkeys(key for row in rows for key in row))
@@ -50,7 +51,9 @@ def main():
     parser.add_argument("--order",choices=["0","1","both"],default="both")
     parser.add_argument("--a-center",type=int,choices=range(9,14),default=10)
     parser.add_argument("--fold-negative-a",action="store_true",
-                        help="Diagnostic only: apply symmetry folding, not the published Figure 3 analysis.")
+                        help="Diagnostic only: apply symmetry folding, not the Figure 3 analysis.")
+    parser.add_argument("--independent-rerun", action="store_true",
+                        help="Fit independently regenerated data without requiring the preprint rounding.")
     args=parser.parse_args()
     orders=(0,1) if args.order=="both" else (int(args.order),)
     inputs={n:get_bins(args.data_dir,n,binning=args.binning,a_rep=args.a_center,
@@ -58,14 +61,15 @@ def main():
     output=args.output_dir
     output.mkdir(parents=True,exist_ok=True)
     rows=[]
-    original=args.binning=="historical" and args.a_center==10 and not args.fold_negative_a
+    original=not args.independent_rerun and args.binning=="historical" and args.a_center==10 and not args.fold_negative_a
     for n,(b,y,mask,stats) in inputs.items():
         fits=[]
         for ell in (1,2,3):
             row=fit_curve(b[mask],y[mask],n,ell,a_rep=args.a_center)
             row.update(stats)
             if original:
-                row.update(published_xi=PUBLISHED_XI[n][ell-1],published_tau=PUBLISHED_TAU[n][ell-1],
+                # Preserve the existing result CSV field names for compatibility.
+                row.update(published_xi=REPORTED_XI[n][ell-1],published_tau=REPORTED_TAU[n][ell-1],
                            matches_published_rounding=matches_paper(row))
             fits.append(row)
         rows.extend(fits)
@@ -77,8 +81,8 @@ def main():
         print(f'h{row["n"]} ell={row["ell"]}: xi={row["xi"]:.9g}, tau={row["tau"]:.9g}, '
               f'R2={row["r2"]:.6f}, matches paper={row.get("matches_published_rounding","diagnostic")}')
     (output/"run_metadata.json").write_text(json.dumps(
-        {"source":"original_training_parameters","binning":args.binning,"a_center":args.a_center,
-         "fold_negative_a":args.fold_negative_a,"orders":orders,"manuscript":"v5e"},indent=2)+"\n")
+        {"source":"independent_training_parameters" if args.independent_rerun else "original_training_parameters","binning":args.binning,"a_center":args.a_center,
+         "fold_negative_a":args.fold_negative_a,"orders":orders,"manuscript":"arXiv:2612.39320v1"},indent=2)+"\n")
     if original and not all(r["matches_published_rounding"] for r in rows):
         raise SystemExit("At least one scale or amplitude differs from the manuscript.")
 

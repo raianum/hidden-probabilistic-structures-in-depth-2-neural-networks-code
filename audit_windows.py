@@ -1,7 +1,7 @@
 """Check the manuscript's window robustness statement and binning conventions."""
 import argparse
 from pathlib import Path
-from figure3_corrected import fit_curve
+from figure3 import fit_curve
 from reproduce_figure3 import get_bins,write_csv,DEFAULT_DATA
 
 def main():
